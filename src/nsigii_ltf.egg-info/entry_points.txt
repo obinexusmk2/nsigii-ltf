@@ -1,0 +1,2 @@
+[console_scripts]
+nsigii-ltf = nsigii_ltf.cli:main

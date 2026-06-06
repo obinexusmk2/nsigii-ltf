@@ -1,0 +1,32 @@
+from __future__ import annotations
+
+from .models import FormatHint
+
+MAGIC_MAP: list[tuple[bytes, FormatHint]] = [
+    (bytes([0x50, 0x4B, 0x03, 0x04]), "archive"),
+    (bytes([0x1F, 0x8B]), "archive"),
+    (bytes([0x52, 0x61, 0x72, 0x21]), "archive"),
+    (bytes([0x25, 0x50, 0x44, 0x46]), "text"),
+    (bytes([0xFF, 0xD8, 0xFF]), "binary"),
+    (bytes([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]), "binary"),
+    (bytes([0x47, 0x49, 0x46, 0x38]), "binary"),
+    (bytes([0x52, 0x49, 0x46, 0x46]), "binary"),
+    (bytes([0x00, 0x00, 0x00, 0x20, 0x66, 0x74, 0x79, 0x70]), "video"),
+    (bytes([0x1A, 0x45, 0xDF, 0xA3]), "video"),
+    (bytes([0xFF, 0xFB]), "audio"),
+    (bytes([0x49, 0x44, 0x33]), "audio"),
+    (bytes([0x00, 0x61, 0x73, 0x6D]), "wasm"),
+    (bytes([0x4D, 0x5A]), "binary"),
+    (bytes([0x7F, 0x45, 0x4C, 0x46]), "binary"),
+]
+
+
+def detect_format_hint(data: bytes) -> FormatHint:
+    for magic, hint in MAGIC_MAP:
+        if len(data) >= len(magic) and data[: len(magic)] == magic:
+            return hint
+    sample = data[:512]
+    if not sample:
+        return "unknown"
+    printable = sum(1 for byte in sample if 0x20 <= byte <= 0x7E or byte in (0x09, 0x0A, 0x0D))
+    return "text" if printable / len(sample) > 0.85 else "unknown"
